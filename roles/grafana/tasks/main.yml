@@ -1,0 +1,52 @@
+---
+# Grafana role - all tasks in one place
+
+- name: Ensure Apache is stopped (avoid port 8080 conflict)
+  ansible.builtin.service:
+    name: httpd
+    state: stopped
+    enabled: false
+  ignore_errors: true
+
+- name: Add Grafana yum repository
+  ansible.builtin.copy:
+    dest: /etc/yum.repos.d/grafana.repo
+    content: |
+      [grafana]
+      name=grafana
+      baseurl=https://packages.grafana.com/oss/rpm
+      repo_gpgcheck=1
+      enabled=1
+      gpgcheck=1
+      gpgkey=https://packages.grafana.com/gpg.key
+      sslverify=1
+      sslcacert=/etc/pki/tls/certs/ca-bundle.crt
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Install Grafana package
+  ansible.builtin.yum:
+    name: grafana
+    state: present
+
+- name: Configure Grafana HTTP port
+  ansible.builtin.lineinfile:
+    path: /etc/grafana/grafana.ini
+    regexp: '^;?http_port\s*='
+    line: "http_port = {{ grafana_port }}"
+    insertafter: '^\[server\]'
+
+- name: Configure Grafana UI theme
+  ansible.builtin.lineinfile:
+    path: /etc/grafana/grafana.ini
+    regexp: '^;?default_theme\s*='
+    line: "default_theme = {{ grafana_theme }}"
+    insertafter: '^\[users\]'
+
+- name: Restart Grafana service
+  ansible.builtin.service:
+    name: grafana-server
+    state: restarted
+    enabled: true
+

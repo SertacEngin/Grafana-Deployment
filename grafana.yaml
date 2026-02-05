@@ -1,0 +1,10 @@
+---
+- name: Deploy Grafana instance
+  hosts: grafana
+  become: true
+  vars:
+    grafana_port: 8080
+    grafana_theme: light
+  roles:
+    - grafana
+

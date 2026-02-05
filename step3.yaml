@@ -1,0 +1,36 @@
+---
+- name: Configure Grafana
+  hosts: grafana
+  become: true
+
+  vars:
+    grafana_port: 8080
+    grafana_theme: light
+
+  tasks:
+    - name: Ensure Apache is stopped
+      ansible.builtin.service:
+        name: httpd
+        state: stopped
+        enabled: false
+      ignore_errors: true
+
+    - name: Set Grafana HTTP port
+      ansible.builtin.lineinfile:
+        path: /etc/grafana/grafana.ini
+        regexp: '^;?http_port\s*='
+        line: "http_port = {{ grafana_port }}"
+        insertafter: '^\[server\]'
+
+    - name: Set Grafana UI theme
+      ansible.builtin.lineinfile:
+        path: /etc/grafana/grafana.ini
+        regexp: '^;?default_theme\s*='
+        line: "default_theme = {{ grafana_theme }}"
+        insertafter: '^\[users\]'
+
+    - name: Restart Grafana
+      ansible.builtin.service:
+        name: grafana-server
+        state: restarted
+
